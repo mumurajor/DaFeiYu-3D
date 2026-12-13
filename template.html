@@ -1,0 +1,253 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>角色动作 · 3D</title>
+<style>
+:root{font:14px/1.3 "Microsoft YaHei UI","PingFang SC",sans-serif;color:#353052;--pad:24px;--ink:#423f66;--paper:rgba(255,253,251,.86)}
+*{box-sizing:border-box;letter-spacing:0}
+body{background:#fbf0e7;margin:0;overflow:hidden;height:100dvh}
+canvas{display:block;position:fixed;width:100%;height:calc(100% - 66px);inset:0;touch-action:none;cursor:grab}
+canvas:active{cursor:grabbing}
+nav,.tools{position:fixed;display:flex;gap:2px;align-items:center;opacity:0}
+.ready nav,.ready .tools{opacity:1}
+nav,.panel{border:1px solid #62527b24;background:var(--paper);box-shadow:0 3px 12px #53386108;padding:4px;border-radius:8px}
+nav{left:var(--pad);top:max(var(--pad),env(safe-area-inset-top))}
+button{appearance:none;position:relative;display:grid;place-items:center;border:none;background:none;font:inherit;color:inherit;border-radius:5px;cursor:pointer;transition:background .16s,color .16s;width:37px;height:37px;padding:0}
+button:focus-visible{outline:2px solid #8786bd;outline-offset:2px}
+button:disabled{opacity:.44;cursor:default}
+button[aria-pressed="true"]:not(#full){background:var(--ink);color:#fff9f5}
+button:hover:not(:disabled):not([aria-pressed=true]){background:#50457710}
+nav button{width:60px;height:32px;font-size:13px;font-weight:500}
+button svg{width:19px;height:19px;stroke-width:1.7}
+#exports{top:max(var(--pad),env(safe-area-inset-top));right:var(--pad)}
+#camera{bottom:max(var(--pad),env(safe-area-inset-bottom));right:var(--pad);flex-direction:column}
+#spin{margin-bottom:4px}
+#spin[aria-pressed=false] svg:last-child,#spin[aria-pressed=true] svg:first-child,#full[aria-pressed=false] svg:last-child,#full[aria-pressed=true] svg:first-child{display:none}
+#camera:before{content:"";position:absolute;top:45px;left:9px;right:9px;height:1px;background:#53457624}
+.focus nav,.focus #camera,.focus #exports button:not(#full){display:none}
+#physics{position:fixed;right:86px;bottom:var(--pad);width:258px;box-sizing:border-box;padding:12px 14px;background:#fffcf9f7;color:#393553;box-shadow:0 8px 26px #3922470f}
+#physics header,#physics footer,#physics label,.demos{display:flex;align-items:center;gap:6px}
+#physics header{margin-bottom:9px}
+#physics header strong{font-size:14px;margin-right:auto}
+#physics button{height:29px;width:29px;font-size:12px}
+#physics svg{height:16px;width:16px}
+#physics .switch{width:30px;height:17px;border-radius:12px;background:#c6c2cc;margin:0 4px}
+#physics .switch[aria-pressed=true]{background:#426f70}
+.switch:before{content:"";position:absolute;width:11px;height:11px;background:white;border-radius:50%;left:3px}
+.switch[aria-pressed=true]:before{left:16px}
+.demos{gap:3px;padding:3px;background:#efebef;border-radius:6px;margin-bottom:9px}
+#physics .demos button,#physics footer button{display:flex;align-items:center;justify-content:center;gap:4px;flex:auto;white-space:nowrap}
+#physics label{height:29px;font-size:12px;gap:10px}
+#physics input{width:0;flex:1;margin:0;accent-color:#585580;cursor:pointer}
+#physics output{width:36px;text-align:right;font-variant-numeric:tabular-nums}
+#physics footer{border-top:1px solid #62527b24;margin-top:8px;padding-top:8px}
+.tune canvas{width:calc(100% - 336px)}
+#player{bottom:max(13px,env(safe-area-inset-bottom));left:50%;transform:translateX(-50%);display:flex;align-items:center;gap:2px;position:fixed;white-space:nowrap;font-size:13px}
+.tune #player{left:calc(50% - 168px)}
+#player [data-act]{width:55px;height:34px;font-weight:500}
+#player select{background:transparent;color:inherit;cursor:pointer;border:0;font:inherit;height:32px;padding-left:5px}
+#play{width:34px;height:34px;margin-right:3px}
+#play[aria-label="暂停动作"] svg:first-child,#play[aria-label="播放动作"] svg:last-child{display:none}
+#play svg{width:17px;fill:currentColor}
+#player:before,#player:after{content:"";position:absolute;width:1px;height:17px;background:#62527b27;left:40px}
+#player:after{left:auto;right:69px}
+@media(max-width:660px) and (min-height:541px){
+ canvas{height:calc(100% - 118px)}
+ #physics{right:50%;bottom:118px;transform:translateX(50%);width:min(352px,94%);padding:8px 14px}
+ #physics label{height:26px}
+ #physics header,.demos{margin-bottom:4px}
+ #physics footer{margin-top:4px;padding-top:4px}
+ .tune canvas{width:100%;height:calc(100% - 340px)}
+ .tune #player{left:50%}
+}
+@media(max-height:540px), (min-width:661px) and (max-width:920px){
+ #physics{right:62px;bottom:10px;max-height:calc(100dvh - 82px);overflow:auto;width:240px}
+ .tune canvas{width:calc(100% - 305px)}
+ .tune #player{left:calc(50% - 152px)}
+}
+@media (hover:hover){
+.tools button:after{content:attr(aria-label);position:absolute;opacity:0;white-space:nowrap;pointer-events:none;font:12px/1.4 "Microsoft YaHei UI",sans-serif;padding:6px 10px;background:#383352;color:#fff9f5;border-radius:5px;transition:opacity .16s;right:0;top:calc(100% + 10px)}
+#camera button:after{right:calc(100% + 10px);top:5px}
+.tools button:hover:after{opacity:1;transition-delay:.26s}
+}
+@media(max-width:660px){
+:root{--pad:12px}
+#camera{flex-direction:row;right:50%;transform:translateX(50%);bottom:calc(54px + max(13px,env(safe-area-inset-bottom)))}
+#camera:before{top:10px;bottom:10px;left:46px;width:1px;height:auto}
+#camera button:after{top:auto;bottom:calc(100% + 7px);right:50%;transform:translateX(50%)}
+#spin{margin:0 5px 0 0}
+nav button{width:47px;height:33px}
+.tools button{width:36px;height:36px}
+#exports{gap:0}
+#player [data-act]{width:46px}
+}
+@media(max-height:540px){:root{--pad:10px}nav{flex-direction:column}#exports,#camera{flex-direction:column;right:var(--pad);transform:none}#camera{bottom:10px}#camera:before{display:none}#spin{margin:0}.tools button{height:31px}#player{bottom:7px}}
+@media(max-width:620px) and (max-height:540px){.tune #player{left:50%}#physics{bottom:58px;max-height:calc(100dvh - 70px);right:60px}}
+#expressions{position:fixed;right:82px;top:50%;transform:translateY(-50%);width:284px;max-height:calc(100dvh - 130px);overflow:auto;padding:12px 15px;background:#fffcfaf7;box-shadow:0 6px 22px #3922470a;font-size:13px}
+#expressions header,#expressions label,#expressions .row,#expressions .choices,#expressions .tabs{display:flex;align-items:center;gap:6px}
+#expressions header strong{font-size:15px;margin-right:auto}
+#expressions button{width:auto;min-width:30px;height:30px;font-size:12px}
+#expressions svg{width:16px;height:16px}
+#expressions .choices{gap:2px;background:#efebef;border-radius:6px;padding:2px;flex:1}
+#expressions .choices button,#expressions .tabs button,#expressions .row button{flex:1}
+#expressions .choices button{height:27px}
+#expressions .presets{margin:7px 0 2px}
+#expressions .part{border-top:1px solid #62527b24;margin-top:10px;padding-top:6px}
+#expressions label,#expressions .row{min-height:32px;gap:9px;font-size:12px}
+#expressions input[type=range]{min-width:0;width:0;flex:1;margin:0;accent-color:#57537f;cursor:pointer}
+#expressions output{width:39px;text-align:right;font-variant-numeric:tabular-nums}
+#expressions .row>button{border:1px solid #62527b26}
+#expressions .highlight{margin-left:auto;gap:5px;white-space:nowrap}
+#expressions .highlight input{margin:0;accent-color:var(--ink)}
+#expressions .row .reset{flex:none;width:29px;border:0}
+#expressions .row+.row{margin-top:6px}
+#special .mouth-option{width:fit-content;cursor:pointer}
+#special input[type=checkbox]{margin:0;accent-color:var(--ink)}
+#expressions #eyes:has(:disabled) label{opacity:.5}
+#expressions .tabs{display:none}
+.express canvas{width:calc(100% - 364px)}
+.express #player{left:calc(50% - 182px)}
+@media(min-width:766px) and (min-height:835px) and (max-height:950px){
+ #expressions{padding-block:8px}
+ #expressions .part{margin-top:4px;padding-top:3px}
+ #expressions label,#expressions .row{min-height:28px}
+}
+@media(max-width:765px),(max-height:834px){
+ #expressions .tabs{display:flex;margin:5px 0 6px;gap:2px;border-bottom:1px solid #62527b24}
+ #expressions .tabs button[aria-pressed=true]{background:transparent;color:#353052;box-shadow:inset 0 -2px #585580;font-weight:bold;border-radius:0}
+ #expressions .part{margin:0;padding:0;border:0;display:none}
+ #expressions .part.selected{display:block}
+ #expressions{padding:8px 13px;height:304px;right:62px;width:264px}
+ #expressions label,#expressions .row{min-height:30px;gap:6px}
+ #expressions .highlight{gap:4px}
+ .express canvas{width:calc(100% - 322px)}
+ .express #player{left:calc(50% - 161px)}
+}
+@media(max-width:765px) and (min-height:541px){
+ #expressions{top:auto;right:50%;transform:translateX(50%);bottom:var(--panel-base);width:min(94%,352px);height:min(304px,44dvh)}
+ .express{--panel-base:118px}
+ .express canvas{width:100%;height:calc(100% - var(--panel-base) - min(304px,44dvh) - 55px);top:55px}
+ .express #player{left:50%}
+}
+@media(min-width:661px) and (max-width:765px) and (min-height:541px){.express{--panel-base:68px}}
+@media(max-height:540px){
+ #exports{flex-direction:row;right:12px}
+ #camera{gap:0}
+ #camera button{height:min(31px,calc((100dvh - 79px)/8))}
+ #expressions{top:52px;transform:none;max-height:calc(100dvh - 110px)}
+ #expressions .tabs{margin:2px 0}
+ #expressions .presets{margin-top:3px}
+ #expressions label{min-height:28px}
+ .express #player{left:50%}
+}
+@media(max-width:350px){#camera button{width:32px}#player [data-act]{width:42px}}
+</style>
+</head>
+<body>
+<canvas id="view" aria-label="人物三维模型，可拖动旋转，滚轮缩放，右键平移"></canvas>
+<nav aria-label="标准视角"><button data-view="0">正面</button><button data-view="1">侧面</button><button data-view="2">背面</button></nav>
+<div class="tools" id="exports">
+<button id="model" aria-label="下载带动作的 GLB"><i data-lucide="box"></i></button>
+<button id="photo" aria-label="保存透明图 PNG"><i data-lucide="image-down"></i></button>
+<button id="full" aria-pressed="false" aria-label="全屏"><i data-lucide="maximize"></i><i data-lucide="minimize"></i></button>
+</div>
+<div class="tools panel" id="camera">
+<button id="spin" aria-pressed="false" aria-label="自动旋转"><i data-lucide="rotate-3d"></i><i data-lucide="pause"></i></button>
+<button id="tune" aria-expanded="false" aria-controls="physics" aria-pressed="false" aria-label="动态物理"><i data-lucide="waves"></i></button>
+<button id="expression" aria-expanded="false" aria-controls="expressions" aria-pressed="false" aria-label="面部表情"><i data-lucide="smile"></i></button>
+<button id="head" aria-pressed="false" aria-label="头部特写"><i data-lucide="scan-face"></i></button>
+<button id="hand" aria-pressed="false" aria-label="手部特写"><i data-lucide="hand"></i></button>
+<button id="larger" aria-label="放大"><i data-lucide="zoom-in"></i></button>
+<button id="smaller" aria-label="缩小"><i data-lucide="zoom-out"></i></button>
+<button id="fit" aria-label="恢复视角"><i data-lucide="scan"></i></button>
+</div>
+<div class="panel" id="player" role="group" aria-label="身体动作">
+  <button id="play" aria-label="播放动作" title="播放动作"><i data-lucide="play"></i><i data-lucide="pause"></i></button>
+  <button data-act="idle" aria-pressed="true">待机</button>
+  <button data-act="walk" aria-pressed="false">走路</button>
+  <button data-act="run" aria-pressed="false">跑步</button>
+  <button data-act="dance" aria-pressed="false">跳舞</button>
+  <select id="speed" aria-label="播放速度" title="播放速度">
+    <option value="0.5">0.5×</option><option value="0.75">0.75×</option><option value="1" selected>1×</option><option value="1.25">1.25×</option><option value="1.5">1.5×</option>
+  </select>
+</div>
+<section class="panel" id="physics" aria-label="动态物理" hidden>
+  <header><strong>动态物理</strong>
+    <button id="enable" class="switch" aria-pressed="true" aria-label="启用动态物理" title="启用动态物理"></button>
+    <button id="restore" aria-label="重置参数与姿势" title="重置参数与姿势"><i data-lucide="rotate-ccw"></i></button>
+    <button id="close" aria-label="关闭" title="关闭"><i data-lucide="x"></i></button>
+  </header>
+  <div class="demos" role="group" aria-label="动作">
+    <button data-move="shake" aria-pressed="false"><i data-lucide="move-horizontal"></i>摇头</button>
+    <button data-move="nod" aria-pressed="false"><i data-lucide="move-vertical"></i>点头</button>
+    <button data-move="turn" aria-pressed="false"><i data-lucide="rotate-cw"></i>转身</button>
+  </div>
+  <label>重力<input id="gravity" type="range" min="0" max="180" step="5" value="100"><output></output></label>
+  <label>刚度<input id="stiffness" type="range" min="45" max="170" step="5" value="100"><output></output></label>
+  <label>阻尼<input id="damping" type="range" min="45" max="200" step="5" value="100"><output></output></label>
+  <label>风力<input id="wind" type="range" min="-100" max="100" step="5" value="0"><output></output></label>
+  <footer>
+    <button id="couple" aria-pressed="true" title="转动视角时带动头发、裙摆和尾巴"><i data-lucide="orbit"></i>视角联动</button>
+    <button id="bones" aria-pressed="false"><i data-lucide="bone"></i>骨骼</button>
+    <button id="volumes" aria-pressed="false"><i data-lucide="boxes"></i>碰撞体</button>
+  </footer>
+</section>
+<section class="panel" id="expressions" aria-label="面部表情" hidden>
+  <header><strong>面部表情</strong>
+    <button id="faceReset" aria-label="重置表情" title="重置表情"><i data-lucide="rotate-ccw"></i></button>
+    <button id="faceClose" aria-label="收起表情面板" title="收起"><i data-lucide="x"></i></button>
+  </header>
+  <div class="choices presets" role="group" aria-label="表情预设">
+    <button data-preset="neutral">自然</button><button data-preset="happy">开心</button>
+    <button data-preset="surprise">惊讶</button><button data-preset="love">心动</button>
+    <button data-preset="smug">得意</button><button data-preset="disdain">嫌弃</button>
+  </div>
+  <div class="tabs">
+    <button data-section="eyes" aria-pressed="true">眼睛</button><button data-section="features" aria-pressed="false">眉毛</button><button data-section="lips" aria-pressed="false">嘴形</button><button data-section="ornaments" aria-pressed="false">头饰</button>
+    <button data-section="special" aria-pressed="false">特殊</button>
+  </div>
+  <div class="part" id="special">
+    <div class="choices" role="group" aria-label="眼型">
+      <button data-eye="normal">常规</button><button id="squint" data-eye="squint">眯眯眼</button>
+      <button data-eye="squeeze">&gt;&lt; 闭眼</button><button data-eye="hollow">空洞眼</button>
+    </div>
+    <label class="mouth-option"><input type="checkbox" id="catMouth">猫猫嘴</label>
+    <label>脸红<input id="flush" type="range" min="0" max="100" value="0"><output></output></label>
+    <label>阴影<input id="faceShade" type="range" min="0" max="100" value="0"><output></output></label>
+  </div>
+  <div class="part selected" id="eyes">
+    <label>睁眼<input id="eyeOpen" type="range" min="0" max="140" value="100"><output></output></label>
+    <label>左右<input id="gazeX" type="range" min="-100" max="100" value="0"><output></output></label>
+    <label>上下<input id="gazeY" type="range" min="-100" max="100" value="0"><output></output></label>
+    <label>瞳孔<input id="pupil" type="range" min="17.5" max="165" step=".5" value="75"><output></output></label>
+    <div class="row"><button id="blink">眨眼</button><button id="autoBlink" aria-pressed="false">自动眨眼</button>
+      <button id="lookCenter" class="reset" title="回正视线" aria-label="回正视线"><i data-lucide="crosshair"></i></button>
+      <label class="highlight"><input id="glint" type="checkbox" checked>高光</label>
+    </div>
+  </div>
+  <div class="part" id="features">
+    <label>眉高<input id="browLift" type="range" min="-100" max="100" value="0"><output></output></label>
+    <label>眉倾<input id="browTilt" type="range" min="-100" max="100" value="0"><output></output></label>
+    <label>眉弧<input id="browCurve" type="range" min="-100" max="100" value="0"><output></output></label>
+    <div class="row"><button id="browReset">重置眉毛</button></div>
+  </div>
+  <div class="part" id="lips">
+    <div class="choices" role="group" aria-label="口型">
+      <button data-speech="closed">闭嘴</button><button data-speech="half">半张</button>
+      <button data-speech="open">张嘴</button><button data-speech="talk">说话</button>
+    </div>
+    <label>嘴高<input id="mouthHeight" type="range" min="-100" max="100" value="0"><output></output></label>
+    <label>嘴弧<input id="mouthCurve" type="range" min="-100" max="100" value="40"><output></output></label>
+    <label>长度<input id="mouthLength" type="range" min="35" max="155" value="100"><output></output></label>
+    <div class="row"><button id="mouthReset">重置嘴形</button></div>
+  </div>
+  <div class="part" id="ornaments">
+    <div class="row">呆毛<div class="choices"><button data-curl="rest">自然</button><button data-curl="AhogeUp">竖起</button><button data-curl="AhogeHeart">心形</button></div></div>
+    <label>耳鳍<input id="finLift" type="range" min="0" max="100" value="0"><output></output></label>
+    <div class="row"><button id="flick" aria-pressed="false">甩动呆毛</button><button id="flap" aria-pressed="false">摇动耳鳍</button></div>
+  </div>
+</section>
+<script>/*script*/</script>
+</body></html>

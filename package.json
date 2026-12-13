@@ -1,0 +1,17 @@
+{
+  "private": true,
+  "scripts": {
+    "build": "node build.cjs",
+    "test": "node check.cjs views all replay"
+  },
+  "dependencies": {
+    "@pixiv/three-vrm-springbone": "3.6.1",
+    "esbuild": "^0.25.11",
+    "lucide": "^0.544.0",
+    "three": "^0.180.0"
+  },
+  "devDependencies": {
+    "playwright": "1.56.1",
+    "pngjs": "7.0.0"
+  }
+}
